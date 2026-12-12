@@ -1,0 +1,23 @@
+﻿# /etc/open5gs/upf.yaml - VM-2 (USER PLANE)
+# Merge dengan default bila perlu. Ubah hanya #<--PROYEK
+logger:
+  file: /var/log/open5gs/upf.log
+  level: info
+
+upf:
+  pfcp:                   # N4: menerima perintah sesi dari SMF
+    server:
+      - address: 192.168.140.20   # <--PROYEK IP PFCP VM-2 (cek `ip -br a`!)
+        port: 8805
+
+  gtpu:                   # N3: endpoint tunnel data dari gNB
+    server:
+      - address: 192.168.134.2    # <--PROYEK IP GTP-U VM-2
+        port: 2152
+
+  session:                # pool IP UE (HARUS konsisten dengan smf.yaml di VM-1)
+    - subnet: 10.45.0.0/16       # <--PROYEK (network address; format template resmi Open5GS terkini)
+      gateway: 10.45.0.1         # <--PROYEK (interface ogstun)
+      dnn: internet              # <--PROYEK
+
+parameter: {}

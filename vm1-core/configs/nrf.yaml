@@ -1,0 +1,14 @@
+# /etc/open5gs/nrf.yaml — VM-1 (service registry, START PERTAMA setelah MongoDB)
+logger:
+  file: /var/log/open5gs/nrf.log
+  level: info
+
+nrf:
+  serving:
+    - plmn_id:
+        mcc: 510          # <--PROYEK
+        mnc: 11           # <--PROYEK
+  sbi:
+    server:
+      - address: 127.0.0.1
+        port: 7777        # <--PROYEK (semua NF mengarah ke sini)

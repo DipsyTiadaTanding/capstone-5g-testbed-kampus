@@ -1,0 +1,36 @@
+# /etc/open5gs/amf.yaml — VM-1
+# JANGAN salin mentah jika versi Open5GS beda: merge dengan default bawaan, ubah hanya #<--PROYEK
+logger:
+  file: /var/log/open5gs/amf.log
+  level: info
+
+amf:
+  sbi:
+    server:
+      - address: 127.0.0.1
+        port: 7777        # port lokal AMF sendiri
+    client:
+      nrf:
+        - address: 127.0.0.1
+          port: 7777      # arahkan ke NRF
+
+  guami:                  # identitas unik AMF
+    - plmn_id:
+        mcc: 510          # <--PROYEK
+        mnc: 11           # <--PROYEK
+      amf_id:
+        region: 2
+        set: 1
+
+  tai:                    # tracking area yang dilayani
+    - plmn_id:
+        mcc: 510          # <--PROYEK
+        mnc: 11           # <--PROYEK
+      tac: 7              # <--PROYEK (harus sama dengan cell_cfg.tac di gNB)
+
+  ngap:
+    server:
+      - address: 192.168.133.2   # <--PROYEK IP VM-1 (cek `ip -br a` dulu!)
+        port: 38412             # SCTP ke gNB
+
+parameter: {}

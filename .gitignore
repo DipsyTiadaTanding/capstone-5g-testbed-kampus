@@ -1,0 +1,19 @@
+# kredensial & data sensitif — JANGAN PERNAH commit asli!
+*.env
+*secret*
+subscribers_real.json
+data/**/pcap/*.pcap
+data/**/*.log.orig
+
+# sistem
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+node_modules/
+venv/
+
+# artefak build lokal
+build/
+*.o
+nohup.out

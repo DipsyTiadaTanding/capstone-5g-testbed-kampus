@@ -1,0 +1,16 @@
+# /etc/open5gs/udr.yaml — VM-1
+logger:
+  file: /var/log/open5gs/udr.log
+  level: info
+
+udr:
+  sbi:
+    server:
+      - address: 127.0.0.1
+        port: 7781        # <--PROYEK
+    client:
+      nrf:
+        - address: 127.0.0.1
+          port: 7777
+  db:
+    uri: mongodb://localhost:27017/open5gs   # <--PROYEK database MongoDB lokal

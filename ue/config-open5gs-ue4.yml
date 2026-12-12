@@ -1,0 +1,27 @@
+﻿# UERANSIM UE — SKEMA RESMI (key pakai HYPHEN: configured-nssai, default-nssai)
+supi: 'imsi-510110000000040'
+mcc: '510'
+mnc: '11'
+protectionScheme: 0        # Null-scheme (standar utk UERANSIM)
+key: '465B5CE8B199B49FAA5F0A2EE238A6BC'   # <--WAJIB SAMA dgn MongoDB security.k
+op:   'E8ED289DEBA952E4283B54E88E6183CA'  # <--WAJIB SAMA dgn security.opc
+opType: 'OPC'
+amf: '8000'
+
+imei: '494277686829298'
+imeisv: '4942776868292982'
+
+gnbSearchList:
+  - 192.168.135.2           # <--PROYEK IP nr-gnb (atau 127.0.0.1 jika satu mesin)
+
+sessions:
+  - type: 'IPv4'
+    apn: 'internet'        # <--PROYEK (= session.name di subscriber & smf/upf)
+    slice:
+      sst: 1
+
+configured-nssai:
+  - sst: 1
+default-nssai:
+  - sst: 1
+

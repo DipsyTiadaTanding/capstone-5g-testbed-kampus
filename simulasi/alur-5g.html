@@ -1,0 +1,711 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Alur Jaringan 5G Kampus</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: halaman panjang satu kolom; topologi selebar layar; panel simulasi di bawahnya dalam kisi */
+:root{--bg:#f2f5f7;--card:#fff;--ink:#12222e;--mute:#546876;--line:#c6d3dc;--soft:#e6eef3;--ctl:#1566b3;--data:#b85a00;--bad:#b3261e;--ok:#157048;--warn:#fff4d6;
+--f:Inter,system-ui,sans-serif;--h:"Space Grotesk",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d161d;--card:#16222b;--ink:#e5eef4;--mute:#9cb0be;--line:#324652;--soft:#101c25;--ctl:#66b2f4;--data:#ffa34f;--bad:#ff8d83;--ok:#62d09c;--warn:#3a3016;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d161d;--card:#16222b;--ink:#e5eef4;--mute:#9cb0be;--line:#324652;--soft:#101c25;--ctl:#66b2f4;--data:#ffa34f;--bad:#ff8d83;--ok:#62d09c;--warn:#3a3016;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--f);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.page{max-width:1440px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+h1,h2,h3,h4{font-family:var(--h);line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:2rem}h2{font-size:1.45rem;margin-bottom:6px}h3{font-size:1.15rem}h4{font-size:1rem}
+p{margin:6px 0 0;max-width:75ch}
+a{color:var(--ctl)}
+section{scroll-margin-top:64px;min-width:0}
+.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px;align-items:start}
+#nojs{background:var(--warn);border:2px solid var(--data);border-radius:10px;padding:12px 16px;font-weight:600}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-block:1px solid var(--line);padding:8px 0;display:flex;gap:6px;overflow-x:auto}
+nav a{white-space:nowrap;text-decoration:none;color:var(--ink);padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:13px;font-weight:600}
+button,select{font:600 14px var(--f);color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,.node:focus-visible rect{outline:3px solid var(--ctl);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.primary{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+input[type=range]{width:100%;accent-color:var(--ctl);margin-top:10px}
+#chips button{font-size:13px;padding:6px 10px}
+#chips button[aria-current=true]{border-color:var(--ctl);color:var(--ctl);box-shadow:inset 0 -3px 0 var(--ctl)}
+.now-card{margin-top:10px;border-width:2px;padding:10px 16px;min-height:150px}
+.now-card h3{font-size:1.25rem;margin-top:2px}
+#stage{scroll-margin-top:56px}
+#stage.full{position:fixed;inset:0;z-index:30;overflow:auto;background:var(--bg);padding-block:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-bottom,0px) + 8px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#stage.full svg{max-height:max(380px,calc(100vh - 330px))}
+#route{font-weight:700;color:var(--ctl)}
+.isdata #route{color:var(--data)}
+.isbad{border-color:var(--bad)}.isbad h3,.isbad #route{color:var(--bad)}
+#tech{font-size:13px;color:var(--mute)}
+.badge{display:inline-block;background:var(--warn);border-radius:5px;padding:2px 8px;font-size:12px;font-weight:700;margin-left:8px}
+.map{overflow-x:auto;margin-top:12px;padding:8px}
+svg{width:100%;min-width:980px;height:auto;display:block;font-family:var(--f)}
+.zone{fill:var(--soft);stroke:var(--line)}
+.zl{fill:var(--mute);font-size:15px;font-weight:700}
+.node{cursor:pointer}
+.node rect{fill:var(--card);stroke:var(--line);stroke-width:1.5;stroke-dasharray:5 4}
+.node text{fill:var(--mute);font-size:13px;text-anchor:middle;pointer-events:none}
+.node .t{font-size:15px;font-weight:700}
+.node.box rect{fill:transparent}
+.node.on rect{stroke:var(--ink);stroke-dasharray:none}
+.node.on text{fill:var(--ink)}
+.node.now>rect{stroke:var(--ctl);stroke-width:4}
+.isdata-map .node.now>rect{stroke:var(--data)}
+.node.pick>rect{fill:var(--warn)}
+.node:hover>rect{stroke-width:3}
+.link path{fill:none;stroke:var(--line);stroke-width:3}
+.link text{fill:var(--mute);font-size:13px;font-weight:600;text-anchor:middle;paint-order:stroke;stroke:var(--soft);stroke-width:5px}
+.link.now path,#tmp path{stroke:var(--ctl);stroke-width:5;stroke-dasharray:10 7;fill:none;animation:flow .7s linear infinite}
+.isdata-map .link.now path,.isdata-map #tmp path{stroke:var(--data)}
+.link.now text{fill:var(--ink)}
+.link.cut path{stroke:var(--bad);stroke-width:6;stroke-dasharray:3 10;animation:none}
+.link.cut text{fill:var(--bad)}
+#tmp{pointer-events:none}
+#dot{fill:var(--ctl);stroke:var(--card);stroke-width:3;pointer-events:none}
+.isdata-map #dot{fill:var(--data)}
+@keyframes flow{to{stroke-dashoffset:-34}}
+@media (prefers-reduced-motion:reduce){.link.now path,#tmp path{animation:none}}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:22px;height:5px;vertical-align:middle;margin-right:6px;background:var(--ctl)}
+.phone{max-width:260px;margin:10px auto 0;border:3px solid var(--ink);border-radius:30px;padding:14px 16px 34px;text-align:center;min-height:230px}
+.bar{display:flex;justify-content:space-between;align-items:flex-end;font-size:13px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:6px}
+.sig{display:flex;gap:3px;align-items:flex-end}
+.sig i{width:5px;background:var(--line);display:block}
+.sig i.l{background:var(--ink)}
+.big{font:700 1.2rem var(--h);margin-top:38px}
+.bad{color:var(--bad)}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:7px}
+legend{padding:0;font:700 1rem var(--h);margin-bottom:6px}
+label.opt{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+label.opt input{margin-top:5px}
+#log{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+#log button{width:100%;text-align:left;font-weight:400;font-size:13px;padding:5px 9px}
+#log button[aria-current=true]{border-color:var(--ctl);font-weight:700}
+#pick h4{font-size:1.1rem;margin-top:6px}
+dl{margin:8px 0 0}dt{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-top:8px}dd{margin:0}
+.stage{margin-top:14px}
+.stage ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:0}
+.stage li{border-top:1px solid var(--line);padding:10px 0 10px 46px;position:relative;scroll-margin-top:70px}
+.stage li>i{position:absolute;left:0;top:11px;width:32px;height:32px;border-radius:50%;border:2px solid var(--ctl);color:var(--ctl);font:700 13px/28px var(--f);text-align:center}
+.stage li[data-k=data]>i{border-color:var(--data);color:var(--data)}
+.stage li small{display:block;color:var(--mute);margin-top:4px;font-size:13px}
+.stage li button{font-size:12px;padding:3px 9px;margin-top:6px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
+td:first-child{font-weight:600}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:600}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+</style>
+
+<div class="page">
+<div id="nojs">Tombol dan animasi belum aktif. Simpan berkas ini lalu buka dengan Chrome atau Edge. Seluruh penjelasan di bawah tetap bisa dibaca.</div>
+
+<header>
+  <h1>Jaringan 5G buatan sendiri, dari HP sampai internet</h1>
+  <p>Capstone Project ini akan membangun <b>jaringan seluler 5G privat skala kampus</b>: HP memakai kartu SIM yang diisi sendiri, tersambung ke pemancar sendiri, diatur oleh server kampus, lalu bisa mengakses internet. Setelah jadi, unjuk kerjanya diukur dan dibandingkan dengan Wi-Fi kampus.</p>
+  <p class="mute">Halaman ini adalah <b>ilustrasi</b> yang disederhanakan dari standar 3GPP, bukan simulasi unjuk kerja. Sistem aslinya belum dibangun, jadi tidak ada angka hasil pengukuran. Urutan di log asli bisa sedikit berbeda.</p>
+  <div class="grid">
+    <div class="card"><h4>Di Kampus Bukit Jimbaran</h4><p>HP, antena, perangkat radio USRP B200mini, dan komputer Linux yang menjalankan stasiun basis srsRAN.</p></div>
+    <div class="card"><h4>Di server Kampus Sudirman</h4><p>Tiga mesin virtual: VM-1 mengatur jaringan, VM-2 mengalirkan data, VM-3 menjadi server pengukuran.</p></div>
+    <div class="card"><h4>Hasil yang dikejar</h4><p>Jaringan 5G privat yang bisa digelar ulang, dokumentasi, repositori konfigurasi, dan data hasil uji.</p></div>
+  </div>
+</header>
+
+<nav aria-label="Daftar bagian"><a href="#apa">Proyek apa</a><a href="#simulasi">Simulasi</a><a href="#alur">Alur lengkap</a><a href="#fungsi">Fungsi tiap bagian</a><a href="#jalur">Fungsi tiap jalur</a><a href="#parameter">Parameter radio</a><a href="#uji">Pengujian</a><a href="#tahap">Tahap pengerjaan</a><a href="#masalah">Kalau bermasalah</a><a href="#hasil">Hasil akhir</a><a href="#tanya">Tanya jawab</a><a href="#kamus">Kamus</a></nav>
+
+<section id="apa">
+  <h2>Proyek ini sebenarnya apa</h2>
+  <p>Operator seluler punya menara, ruang server, dan kartu SIM. Proyek ini membuat versi kecil dari ketiganya untuk dipelajari langsung.</p>
+  <div class="wrap"><table>
+    <thead><tr><th>Bagian</th><th>Di operator seluler</th><th>Di proyek ini</th></tr></thead>
+    <tbody>
+      <tr><td>Kartu pelanggan</td><td>SIM dari operator</td><td>SIM kosong yang diprogram tim</td></tr>
+      <tr><td>Pemancar</td><td>Menara dan perangkat radio besar</td><td>USRP B200mini, antena kecil, dan komputer srsRAN</td></tr>
+      <tr><td>Otak jaringan</td><td>Pusat data operator</td><td>Open5GS di mesin virtual server kampus</td></tr>
+      <tr><td>Jangkauan</td><td>Kota dan jalan raya</td><td>Area uji dalam ruangan, daya pancar serendah mungkin</td></tr>
+      <tr><td>Tujuan</td><td>Layanan komersial</td><td>Wahana memahami cara kerja jaringan seluler</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid">
+    <div class="card"><h4 style="color:var(--ctl)">Bidang kendali (garis biru)</h4><p>Pesan pengaturan: siapa yang boleh masuk, kunci keamanan, dan perintah membuat jalur. Diurus VM-1. Data internet tidak lewat sini.</p></div>
+    <div class="card"><h4 style="color:var(--data)">Bidang pengguna (garis jingga)</h4><p>Data milik pengguna: halaman web, video, uji kecepatan. Alurnya HP, stasiun basis, VM-2, lalu internet atau VM-3.</p></div>
+  </div>
+</section>
+
+<section id="simulasi">
+  <h2>Simulasi alur</h2>
+  <p>Tekan <b>Putar</b> agar berjalan sendiri, atau <b>Berikutnya</b> satu pesan demi satu pesan. Klik kotak mana pun di peta untuk melihat fungsinya.</p>
+  <div id="stage">
+  <div class="row" id="chips" role="group" aria-label="Lompat ke tahap"></div>
+  <div class="row">
+    <button class="primary" id="play">Putar</button><button id="prev">Sebelumnya</button><button id="next">Berikutnya</button><button id="reset">Ulangi</button><button id="full" aria-pressed="false">Perbesar peta</button>
+    <label>Kecepatan <select id="speed"><option value="6500">Pelan</option><option value="3800" selected>Sedang</option><option value="1600">Cepat</option></select></label>
+  </div>
+  <input type="range" id="slider" min="0" value="0" aria-label="Geser ke pesan tertentu">
+  <div class="card now-card" id="now" aria-live="polite">
+    <div class="mute" id="count">Pesan 0</div>
+    <div id="route"></div>
+    <h3 id="title">Semua masih mati</h3>
+    <p id="desc"></p>
+    <div id="tech"></div>
+  </div>
+
+  <div class="card map" id="map">
+  <svg id="svg" viewBox="0 0 1490 720" aria-label="Peta jaringan lengkap dari HP, stasiun basis, tiga mesin virtual, sampai internet">
+    <rect class="zone" x="10" y="20" width="650" height="685" rx="12"/><text class="zl" x="30" y="52">KAMPUS BUKIT JIMBARAN (lokasi pengujian)</text>
+    <rect class="zone" x="780" y="20" width="550" height="685" rx="12"/><text class="zl" x="800" y="52">SERVER VMWARE ESXi DI KAMPUS SUDIRMAN</text>
+    <text class="zl" x="720" y="340" text-anchor="middle">jalur</text><text class="zl" x="720" y="360" text-anchor="middle">antar-</text><text class="zl" x="720" y="380" text-anchor="middle">kampus</text>
+
+    <g class="node box" data-id="gnb"><rect x="480" y="90" width="160" height="540" rx="10"/><text class="t" x="560" y="114">Komputer Linux</text><text x="560" y="133">stasiun basis srsRAN</text></g>
+    <g class="node box" data-id="vm1"><rect x="800" y="70" width="515" height="330" rx="10"/><text class="t" x="1057" y="96">VM-1: bidang kendali (Open5GS)</text></g>
+    <g class="node box" data-id="vm2"><rect x="800" y="450" width="250" height="160" rx="10"/><text class="t" x="925" y="476">VM-2: data pengguna</text></g>
+    <g class="node box" data-id="vm3"><rect x="1070" y="450" width="245" height="160" rx="10"/><text class="t" x="1192" y="476">VM-3: pengukuran</text></g>
+
+    <g id="links">
+      <g class="link" data-a="ue" data-b="ant"><path d="M170 365L225 365"/><text x="197" y="353">radio</text></g>
+      <g class="link" data-a="ant" data-b="usrp"><path d="M305 365L335 365"/><text x="318" y="322">kabel RF</text></g>
+      <g class="link" data-a="usrp" data-b="gnb"><path d="M450 365L480 365"/><text x="440" y="425">USB 3.0</text></g>
+      <g class="link" data-a="gnb" data-b="amf"><path d="M640 168C720 168 730 147 815 147"/><text x="718" y="136">N2 kendali</text></g>
+      <g class="link" data-a="gnb" data-b="upf"><path d="M640 550C720 550 735 540 815 540"/><text x="718" y="524">N3 data</text></g>
+      <g class="link" data-a="smf" data-b="upf"><path d="M833 375L833 502"/><text x="852" y="430">N4</text></g>
+      <g class="link" data-a="upf" data-b="nat"><path d="M915 540L935 540"/></g>
+      <g class="link" data-a="nat" data-b="iperf"><path d="M1005 577C1005 640 1137 640 1137 577"/><text x="1071" y="646">N6</text></g>
+      <g class="link" data-a="nat" data-b="inet"><path d="M965 577C965 715 1190 668 1345 650"/><text x="1190" y="686">N6 ke internet</text></g>
+    </g>
+
+    <g class="node" data-id="ue"><rect x="30" y="285" width="140" height="150" rx="14"/><text class="t" x="100" y="315">HP pengguna</text><text x="100" y="335">Samsung A34</text><text x="100" y="352">atau iPhone</text></g>
+    <g class="node" data-id="sim"><rect x="48" y="382" width="104" height="40" rx="6"/><text class="t" x="100" y="407">Kartu SIM</text></g>
+    <g class="node" data-id="ueransim"><rect x="30" y="560" width="190" height="70" rx="8"/><text class="t" x="125" y="590">UERANSIM</text><text x="125" y="610">HP tiruan (cadangan)</text></g>
+    <g class="node" data-id="ant"><rect x="225" y="330" width="80" height="70" rx="8"/><text class="t" x="265" y="370">Antena</text></g>
+    <g class="node" data-id="usrp"><rect x="335" y="330" width="115" height="70" rx="8"/><text class="t" x="392" y="360">USRP</text><text x="392" y="380">B200mini</text></g>
+    <g class="node" data-id="rrc"><rect x="494" y="150" width="132" height="52" rx="6"/><text class="t" x="560" y="173">RRC</text><text x="560" y="191">atur sambungan</text></g>
+    <g class="node" data-id="pdcp"><rect x="494" y="214" width="132" height="52" rx="6"/><text class="t" x="560" y="237">PDCP</text><text x="560" y="255">sandi data</text></g>
+    <g class="node" data-id="rlc"><rect x="494" y="278" width="132" height="52" rx="6"/><text class="t" x="560" y="301">RLC</text><text x="560" y="319">potong, kirim ulang</text></g>
+    <g class="node" data-id="mac"><rect x="494" y="342" width="132" height="52" rx="6"/><text class="t" x="560" y="365">MAC</text><text x="560" y="383">bagi giliran</text></g>
+    <g class="node" data-id="phy"><rect x="494" y="406" width="132" height="52" rx="6"/><text class="t" x="560" y="429">PHY</text><text x="560" y="447">olah sinyal</text></g>
+    <g class="node" data-id="uhd"><rect x="494" y="470" width="132" height="52" rx="6"/><text class="t" x="560" y="493">UHD</text><text x="560" y="511">driver USRP</text></g>
+
+    <g class="node" data-id="amf"><rect x="815" y="115" width="105" height="65" rx="8"/><text class="t" x="867" y="143">AMF</text><text x="867" y="163">pendaftaran</text></g>
+    <g class="node" data-id="ausf"><rect x="940" y="115" width="105" height="65" rx="8"/><text class="t" x="992" y="143">AUSF</text><text x="992" y="163">otentikasi</text></g>
+    <g class="node" data-id="udm"><rect x="1065" y="115" width="105" height="65" rx="8"/><text class="t" x="1117" y="143">UDM</text><text x="1117" y="163">data kunci</text></g>
+    <g class="node" data-id="udr"><rect x="1190" y="115" width="110" height="65" rx="8"/><text class="t" x="1245" y="143">UDR</text><text x="1245" y="163">gudang data</text></g>
+    <g class="node" data-id="nrf"><rect x="815" y="212" width="105" height="65" rx="8"/><text class="t" x="867" y="240">NRF</text><text x="867" y="260">buku telepon</text></g>
+    <g class="node" data-id="scp"><rect x="940" y="212" width="105" height="65" rx="8"/><text class="t" x="992" y="240">SCP</text><text x="992" y="260">perantara</text></g>
+    <g class="node" data-id="webui"><rect x="1065" y="212" width="105" height="65" rx="8"/><text class="t" x="1117" y="240">WebUI</text><text x="1117" y="260">isi data SIM</text></g>
+    <g class="node" data-id="mongo"><rect x="1190" y="212" width="110" height="65" rx="8"/><text class="t" x="1245" y="240">MongoDB</text><text x="1245" y="260">basis data</text></g>
+    <g class="node" data-id="smf"><rect x="815" y="310" width="105" height="65" rx="8"/><text class="t" x="867" y="338">SMF</text><text x="867" y="358">sesi data</text></g>
+    <g class="node" data-id="pcf"><rect x="940" y="310" width="105" height="65" rx="8"/><text class="t" x="992" y="338">PCF</text><text x="992" y="358">aturan</text></g>
+    <g class="node" data-id="nssf"><rect x="1065" y="310" width="105" height="65" rx="8"/><text class="t" x="1117" y="338">NSSF</text><text x="1117" y="358">pilih irisan</text></g>
+    <g class="node" data-id="bsf"><rect x="1190" y="310" width="110" height="65" rx="8"/><text class="t" x="1245" y="338">BSF</text><text x="1245" y="358">catatan ikatan</text></g>
+
+    <g class="node" data-id="upf"><rect x="815" y="502" width="100" height="75" rx="8"/><text class="t" x="865" y="535">UPF</text><text x="865" y="556">terowongan</text></g>
+    <g class="node" data-id="nat"><rect x="935" y="502" width="100" height="75" rx="8"/><text class="t" x="985" y="535">NAT</text><text x="985" y="556">ganti alamat</text></g>
+    <g class="node" data-id="iperf"><rect x="1087" y="502" width="100" height="75" rx="8"/><text class="t" x="1137" y="535">iperf3</text><text x="1137" y="556">server uji</text></g>
+    <g class="node" data-id="mon"><rect x="1202" y="502" width="100" height="75" rx="8"/><text class="t" x="1252" y="535">Pemantau</text><text x="1252" y="556">skrip</text></g>
+    <g class="node" data-id="inet"><rect x="1345" y="620" width="130" height="60" rx="30"/><text class="t" x="1410" y="656">Internet</text></g>
+
+    <g id="tmp"></g>
+    <circle id="dot" r="11" cx="-40" cy="-40"/>
+  </svg>
+  </div>
+  </div>
+  <div class="legend"><span><i></i>pesan kendali</span><span><i style="background:var(--data)"></i>data pengguna</span><span><i style="background:var(--bad)"></i>putus</span><span>Garis putus-putus sementara menunjukkan percakapan antar fungsi di dalam server. Di ponsel, geser peta ke samping.</span></div>
+
+  <div class="grid">
+    <div class="card"><h4>Fungsi bagian</h4><p class="mute">Penerima pesan saat ini, atau kotak yang kalian klik.</p><div id="pick" aria-live="polite"></div></div>
+    <div class="card"><h4>Yang terlihat di HP</h4><div class="phone" aria-live="polite"><div class="bar"><span class="sig" id="sig"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></span><span id="net"></span></div><div class="big" id="screen"></div><p class="mute" id="sub"></p></div></div>
+    <div class="card"><fieldset><legend>Coba rusak</legend>
+      <label class="opt"><input type="checkbox" data-rusak="usb"> Kabel USB ke USRP bermasalah</label>
+      <label class="opt"><input type="checkbox" data-rusak="n2"> Jalur N2 putus</label>
+      <label class="opt"><input type="checkbox" data-rusak="sim"> Kunci di SIM salah</label>
+      <label class="opt"><input type="checkbox" data-rusak="n4"> Jalur N4 putus</label>
+      <label class="opt"><input type="checkbox" data-rusak="n3"> Jalur N3 putus</label>
+      <label class="opt"><input type="checkbox" data-rusak="net"> Internet di VM-2 putus</label>
+    </fieldset><p class="mute">Simulasi berhenti tepat di pesan yang pertama kali terkena. Lepas centang untuk melanjutkan.</p></div>
+    <div class="card"><h4>Percakapan terakhir</h4><ul id="log"></ul></div>
+  </div>
+</section>
+
+<section id="alur">
+  <h2>Alur lengkap, pesan demi pesan</h2>
+  <p>Tujuh tahap berurutan. Tahap berikutnya hanya bisa terjadi kalau tahap sebelumnya berhasil.</p>
+
+  <div class="card stage" data-tahap="Jaringan inti">
+    <h3>Tahap 1: menyalakan jaringan inti</h3><p>Dilakukan di server Sudirman. Belum perlu radio sama sekali. Yang dicek: semua layanan hidup dan saling mengenal.</p>
+    <ol>
+      <li data-path="webui mongo" data-hp="Tidak ada layanan|Layar kosong|Belum ada pemancar|0"><b>Data SIM didaftarkan</b><p>Tim mengisi nomor pelanggan (IMSI), kunci rahasia (K dan OPc), serta nama jaringan data lewat halaman web. Isinya disimpan di basis data.</p><small>WebUI Open5GS (port 9999) ke MongoDB. Nilai kunci tidak boleh disebar.</small></li>
+      <li data-path="amf scp nrf"><b>Fungsi inti melapor ke buku telepon</b><p>AMF, SMF, AUSF, UDM, dan fungsi lain mendaftarkan diri ke NRF supaya bisa saling menemukan. Peta menampilkan AMF sebagai contoh.</p><small>Pendaftaran NF lewat antarmuka antarfungsi (SBI, HTTP/2) melalui SCP</small></li>
+      <li data-path="smf upf"><b>SMF menyapa UPF</b><p>Pengatur sesi di VM-1 membuka hubungan dengan pengalir data di VM-2.</p><small>PFCP Association Setup Request, N4, UDP 8805</small></li>
+      <li data-path="upf smf"><b>UPF menjawab siap</b><p>VM-2 sekarang siap menerima perintah.</p><small>PFCP Association Setup Response</small></li>
+    </ol>
+  </div>
+
+  <div class="card stage" data-tahap="Stasiun basis">
+    <h3>Tahap 2: menyalakan stasiun basis</h3><p>Dilakukan di Bukit. Setelah tahap ini, ada sinyal 5G yang bisa dilihat HP.</p>
+    <ol>
+      <li data-path="gnb usrp" data-fatal="usb"><b>Komputer menyetel perangkat radio</b><p>srsRAN membuka USRP, mengatur frekuensi 3540 MHz, lebar pita 20 MHz, dan penguatan pancar serendah mungkin. Pemancaran dilakukan setelah izin dipastikan.</p><small>Driver UHD lewat USB 3.0. Cek: <code>uhd_usrp_probe</code></small></li>
+      <li data-path="gnb amf" data-fatal="n2"><b>Stasiun basis memperkenalkan diri</b><p>Ia mengirim kode jaringan (PLMN) dan kode area (TAC). Keduanya harus sama dengan yang diatur di AMF.</p><small>NGAP NG Setup Request, N2, SCTP port 38412</small></li>
+      <li data-path="amf gnb"><b>Jaringan inti menerima stasiun basis</b><p>Hubungan kendali antarkampus terbentuk.</p><small>NG Setup Response. Cek: log AMF dan log stasiun basis</small></li>
+      <li data-path="gnb usrp ant ue" data-hp="Belum terdaftar|Jaringan ditemukan|HP melihat sel kita|3"><b>Pemancar menyiarkan identitas sel</b><p>Seperti papan nama yang terus dipancarkan: di sini ada jaringan dengan kode sekian dan sel nomor sekian.</p><small>SSB, MIB, dan SIB1 lewat radio</small></li>
+    </ol>
+  </div>
+
+  <div class="card stage" data-tahap="Sambungan radio">
+    <h3>Tahap 3: HP menyambung ke sel</h3><p>HP dan stasiun basis membuat sambungan radio. HP belum diakui sebagai pelanggan.</p>
+    <ol>
+      <li data-path="ue ant usrp gnb" data-hp="Menyambung|Mengetuk jaringan|Menunggu giliran|3"><b>HP mengetuk pintu</b><p>HP mengirim sinyal pendek agar diperhatikan.</p><small>Random Access Preamble</small></li>
+      <li data-path="gnb usrp ant ue"><b>Stasiun basis memberi giliran</b><p>HP diberi tahu kapan dan di frekuensi mana boleh mengirim, serta koreksi waktunya.</p><small>Random Access Response, diatur lapisan MAC</small></li>
+      <li data-path="ue ant usrp gnb"><b>HP minta sambungan radio</b><p>HP meminta jalur khusus untuk bertukar pesan pengaturan.</p><small>RRC Setup Request</small></li>
+      <li data-path="gnb usrp ant ue" data-hp="Menyambung|Terhubung ke sel|Belum diizinkan masuk jaringan|3"><b>Sambungan radio disetujui</b><p>Jalur radio untuk pesan pengaturan sudah ada.</p><small>RRC Setup, diurus lapisan RRC</small></li>
+    </ol>
+  </div>
+
+  <div class="card stage" data-tahap="Daftar dan otentikasi">
+    <h3>Tahap 4: pendaftaran, otentikasi, dan keamanan</h3><p>Jaringan memastikan HP ini pelanggan yang sah, dan SIM memastikan jaringan ini asli. Pemeriksaan dua arah ini disebut 5G-AKA.</p>
+    <ol>
+      <li data-path="ue ant usrp gnb amf" data-v="Pengukuran waktu registrasi (V1) mulai di sini"><b>Permintaan daftar dengan identitas tersamar</b><p>HP tidak mengirim nomor pelanggan asli. Yang dikirim adalah SUCI, versi yang sudah disamarkan.</p><small>RRC Setup Complete, diteruskan sebagai NGAP Initial UE Message (Registration Request)</small></li>
+      <li data-path="amf ausf"><b>AMF minta HP diperiksa</b><p>AMF menyerahkan urusan keaslian kepada AUSF.</p><small>Layanan otentikasi AUSF lewat SBI</small></li>
+      <li data-path="ausf udm"><b>AUSF meminta bahan pemeriksaan</b><p>AUSF bertanya kepada pemegang data pelanggan.</p><small>Permintaan data otentikasi ke UDM</small></li>
+      <li data-path="udm udr mongo"><b>Identitas dibuka dan kunci diambil</b><p>UDM membuka samaran SUCI menjadi identitas asli (SUPI), lalu mengambil data kunci pelanggan melalui UDR dari basis data.</p><small>UDM, UDR, MongoDB</small></li>
+      <li data-path="udm ausf amf"><b>Tantangan disusun</b><p>Dari kunci pelanggan dan angka acak, jaringan membuat soal sekaligus tanda bahwa jaringan ini asli, beserta jawaban yang diharapkan.</p><small>RAND, AUTN, dan jawaban harapan</small></li>
+      <li data-path="amf gnb usrp ant ue"><b>Tantangan dikirim ke HP</b><p>Soal berjalan dari AMF, lewat stasiun basis, ke HP.</p><small>NAS Authentication Request</small></li>
+      <li data-path="ue sim" data-fatal="sim" data-hp="Memeriksa|SIM menghitung|Kunci tidak pernah keluar dari SIM|3"><b>SIM memeriksa dan menjawab</b><p>SIM memastikan soal berasal dari jaringan yang tahu kuncinya, lalu menghitung jawaban. Kunci rahasia tidak pernah dikirim lewat udara.</p><small>Pemeriksaan AUTN dan perhitungan RES*</small></li>
+      <li data-path="ue ant usrp gnb amf"><b>HP mengirim jawaban</b><p>Hanya hasil hitungannya yang dikirim.</p><small>NAS Authentication Response</small></li>
+      <li data-path="amf ausf"><b>Jawaban dicocokkan</b><p>AMF dan AUSF membandingkan jawaban HP dengan jawaban harapan. Kalau sama, HP dinyatakan asli.</p><small>Cek: log AMF dan AUSF (bahan pengujian V6)</small></li>
+      <li data-path="amf gnb usrp ant ue"><b>Mulai komunikasi rahasia</b><p>AMF memilih algoritma penyandian dan pelindung keutuhan. Algoritma kosong (NEA0) tidak dipakai.</p><small>NAS Security Mode Command</small></li>
+      <li data-path="ue ant usrp gnb amf"><b>HP setuju, pesan kini tersandi</b><p>Sejak titik ini pesan pengaturan antara HP dan AMF terenkripsi.</p><small>NAS Security Mode Complete</small></li>
+      <li data-path="amf gnb"><b>Bekal untuk stasiun basis</b><p>AMF memberi stasiun basis kunci radio dan surat penerimaan untuk HP.</p><small>NGAP Initial Context Setup Request</small></li>
+      <li data-path="gnb usrp ant ue" data-hp="5G|Terdaftar|Belum ada sambungan data|4"><b>Pendaftaran diterima</b><p>Stasiun basis mengaktifkan penyandian radio dan menyampaikan bahwa HP diterima.</p><small>AS Security Mode Command, RRC Reconfiguration, Registration Accept</small></li>
+      <li data-path="ue ant usrp gnb amf"><b>HP mengonfirmasi</b><p>Pendaftaran selesai. HP menampilkan sinyal 5G, tetapi belum bisa internetan.</p><small>Registration Complete</small></li>
+    </ol>
+  </div>
+
+  <div class="card stage" data-tahap="Sesi data">
+    <h3>Tahap 5: membuat sesi data</h3><p>Jalur khusus untuk data dibuat dari HP sampai VM-2, dan HP mendapat alamat IP.</p>
+    <ol>
+      <li data-path="ue ant usrp gnb amf"><b>HP minta sambungan data</b><p>HP menyebut nama jaringan data yang diinginkan, mirip nama APN di ponsel.</p><small>PDU Session Establishment Request berisi DNN</small></li>
+      <li data-path="amf smf"><b>Diteruskan ke pengatur sesi</b><p>AMF memilih SMF dan menyerahkan permintaan ini.</p><small>Layanan sesi SMF lewat SBI</small></li>
+      <li data-path="smf udm"><b>Hak pelanggan diperiksa</b><p>SMF memastikan pelanggan boleh memakai jaringan data itu.</p><small>Data langganan sesi dari UDM</small></li>
+      <li data-path="smf pcf"><b>Aturan layanan diambil</b><p>Misalnya kelas prioritas dan batas laju.</p><small>Kebijakan dari PCF (QoS)</small></li>
+      <li data-path="smf upf" data-fatal="n4"><b>Perintah menyiapkan jalur</b><p>SMF memberi tahu UPF: layani HP dengan alamat ini, dengan aturan ini.</p><small>PFCP Session Establishment Request, N4</small></li>
+      <li data-path="upf smf"><b>Jalur di VM-2 siap</b><p>UPF memberikan alamat ujung terowongannya.</p><small>PFCP Session Establishment Response</small></li>
+      <li data-path="smf amf gnb"><b>Perintah untuk stasiun basis</b><p>Stasiun basis diberi alamat terowongan di VM-2 dan diminta menyiapkan jalur radio untuk data.</p><small>NGAP PDU Session Resource Setup Request</small></li>
+      <li data-path="gnb usrp ant ue" data-hp="5G|Dapat alamat IP|Contoh: 10.45.0.2|4"><b>HP mendapat alamat IP</b><p>Alamat diambil dari rentang 10.45.0.0/16.</p><small>RRC Reconfiguration dan PDU Session Establishment Accept</small></li>
+      <li data-path="gnb amf" data-v="Pengukuran waktu registrasi (V1) selesai di sini"><b>Stasiun basis melapor siap</b><p>Ia mengirim alamat ujung terowongannya.</p><small>NGAP PDU Session Resource Setup Response</small></li>
+      <li data-path="amf smf upf"><b>Terowongan dua arah lengkap</b><p>UPF diberi alamat stasiun basis, sehingga data balasan tahu harus dikirim ke mana.</p><small>PFCP Session Modification</small></li>
+    </ol>
+  </div>
+
+  <div class="card stage" data-tahap="Internetan">
+    <h3>Tahap 6: internetan</h3><p>Contoh membuka satu halaman web. Perhatikan bahwa VM-1 tidak dilewati data.</p>
+    <ol>
+      <li data-path="ue ant usrp gnb" data-k="data"><b>HP mengirim permintaan halaman</b><p>Paket disandikan, dipotong, dijadwalkan, lalu diubah menjadi sinyal radio.</p><small>Lapisan PDCP, RLC, MAC, dan PHY</small></li>
+      <li data-path="gnb upf" data-k="data" data-fatal="n3"><b>Dibungkus dan dikirim ke VM-2</b><p>Paket dimasukkan ke amplop terowongan lalu menyeberang antarkampus.</p><small>GTP-U, N3, UDP port 2152</small></li>
+      <li data-path="upf nat inet" data-k="data" data-fatal="net"><b>Amplop dibuka, keluar ke internet</b><p>UPF membuka bungkus. NAT mengganti alamat HP dengan alamat VM-2 agar balasan bisa kembali.</p><small>Antarmuka N6 dan translasi alamat di VM-2</small></li>
+      <li data-path="inet nat upf" data-k="data"><b>Balasan datang</b><p>NAT mengembalikan alamat tujuan ke alamat HP.</p><small>N6</small></li>
+      <li data-path="upf gnb" data-k="data"><b>Dibungkus lagi ke Bukit</b><p>UPF mengirim balasan lewat terowongan.</p><small>GTP-U, N3</small></li>
+      <li data-path="gnb usrp ant ue" data-k="data" data-hp="5G|Halaman web terbuka|Lewat jaringan buatan sendiri|4"><b>Halaman tampil di HP</b><p>Inilah bukti utama proyek: HP internetan lewat jaringan 5G sendiri.</p><small>Radio arah turun</small></li>
+    </ol>
+  </div>
+
+  <div class="card stage" data-tahap="Pengujian">
+    <h3>Tahap 7: pengujian</h3><p>Setelah jaringan bekerja, angkanya diukur. Hasilnya nanti dilaporkan pada dokumen B-400.</p>
+    <ol>
+      <li data-path="ue ant usrp gnb upf nat iperf" data-k="data" data-hp="5G|Uji laju naik|Angka belum ada|4" data-v="V2"><b>Uji kecepatan arah naik</b><p>HP mengirim data sebanyak mungkin ke VM-3 selama 60 detik, dengan TCP dan UDP, diulang lima kali.</p><small>iperf3</small></li>
+      <li data-path="iperf nat upf gnb usrp ant ue" data-k="data" data-hp="5G|Uji laju turun|Target lebih dari 30 Mbps|4" data-v="V2"><b>Uji kecepatan arah turun</b><p>VM-3 mengirim ke HP. Beban prosesor komputer stasiun basis dan VM-2 ikut dicatat.</p><small>iperf3 arah terbalik. Efisiensi spektral = laju dibagi 20 MHz</small></li>
+      <li data-path="ue ant usrp gnb upf nat iperf" data-k="data" data-hp="5G|Mengirim ping|1.000 lalu 10.000 paket|4" data-v="V3 dan V4"><b>Ping ke server uji</b><p>1.000 paket berjarak 0,2 detik untuk latensi, dan 10.000 paket untuk menghitung paket hilang.</p><small>ping</small></li>
+      <li data-path="iperf nat upf gnb usrp ant ue" data-k="data" data-v="V3 dan V4"><b>Balasan ping</b><p>Waktu pergi-pulang ini adalah total: radio ditambah jalur antarkampus.</p><small>Dilaporkan rata-rata, median, persentil ke-95 dan ke-99</small></li>
+      <li data-path="gnb upf nat iperf" data-k="data" data-v="V3"><b>Ukur jalur antarkampus saja</b><p>Dari komputer stasiun basis, ping ke VM-3 lewat kabel LAN. Perkiraan latensi segmen 5G adalah total dikurangi angka ini.</p><small>Target segmen 5G rata-rata kurang dari 35 ms</small></li>
+      <li data-path="ue ant usrp gnb amf" data-hp="5G|Daftar ulang|10 kali untuk waktu, 20 kali untuk otentikasi|4" data-v="V1 dan V6"><b>Daftar ulang berkali-kali</b><p>Waktu registrasi dicatat 10 kali. Keberhasilan otentikasi dicek 20 kali.</p><small>Penanda waktu dari tangkapan paket N2</small></li>
+      <li data-path="gnb amf" data-v="V6"><b>Isi jalur N2 diperiksa</b><p>Paket direkam di VM-1 lalu dibuka. Identitas harus berupa SUCI dan pesan NAS harus tersandi. Jalur N3 tidak diuji kerahasiaannya karena tanpa IPsec.</p><small>tcpdump dan Wireshark</small></li>
+      <li data-path="ue ant usrp gnb upf nat iperf" data-k="data" data-hp="5G|Banyak perangkat|Satu sampai tiga|4" data-v="V5"><b>Beberapa perangkat sekaligus</b><p>Perangkat dinyalakan bertahap. Tiap perangkat punya port server sendiri. Laju per perangkat diperkirakan turun karena sumber daya radio dibagi.</p><small>iperf3 beberapa port</small></li>
+      <li data-path="mon upf" data-v="V7"><b>Pemantau berjalan 24 jam</b><p>Setiap 60 detik status fungsi inti, UPF, stasiun basis, dan uji sambungan dicatat, total 1.440 pemeriksaan. Peta menampilkan UPF sebagai contoh.</p><small>Skrip pemantau</small></li>
+      <li data-path="iperf" data-hp="Wi-Fi|Mengukur Wi-Fi|Server dan titik yang sama|3" data-v="V8"><b>Bandingkan dengan Wi-Fi kampus</b><p>HP dipindah ke Wi-Fi kampus, lalu iperf3 dan ping diulang ke VM-3 yang sama, di lokasi yang sama, pada jam sibuk dan jam sepi.</p><small>Hasil menggambarkan kondisi saat pengujian, bukan kemampuan teknologinya</small></li>
+    </ol>
+  </div>
+</section>
+
+<section id="fungsi">
+  <h2>Fungsi setiap bagian</h2>
+  <p>Setiap kotak pada peta dijelaskan di sini.</p>
+
+  <h3 style="margin-top:14px">Sisi pengguna</h3>
+  <div class="grid">
+    <article class="card" id="f-ue"><h4>HP pengguna</h4><dl><dt>Tugas</dt><dd>Mencari sel, mendaftar, dan memakai data. Samsung A34 sebagai perangkat utama, iPhone sebagai tambahan.</dd><dt>Ibaratnya</dt><dd>Pelanggan yang datang ke gedung.</dd><dt>Perlu diperhatikan</dt><dd>Tidak semua HP mau masuk jaringan privat. Apple menandai seri iPhone 12 tidak mendukung 5G SA jaringan privat, dan iPhone mensyaratkan kode jaringan privat.</dd></dl></article>
+    <article class="card" id="f-sim"><h4>Kartu SIM terprogram</h4><dl><dt>Tugas</dt><dd>Menyimpan IMSI (nomor pelanggan), K dan OPc (kunci rahasia), lalu menghitung jawaban saat diperiksa.</dd><dt>Ibaratnya</dt><dd>Kartu anggota yang punya cap rahasia.</dd><dt>Kalau bermasalah</dt><dd>Kunci berbeda dengan basis data membuat pendaftaran ditolak. ADM1 adalah sandi untuk menulis kartu; salah beberapa kali bisa mengunci kartu permanen.</dd></dl></article>
+    <article class="card" id="f-ueransim"><h4>UERANSIM</h4><dl><dt>Tugas</dt><dd>Meniru HP dan stasiun basis dengan perangkat lunak untuk menguji jaringan inti tanpa radio.</dd><dt>Ibaratnya</dt><dd>Gladi bersih dengan pemeran pengganti.</dd><dt>Batas</dt><dd>Angka lajunya tidak mewakili radio sungguhan, sehingga dilaporkan terpisah.</dd></dl></article>
+  </div>
+
+  <h3 style="margin-top:14px">Sisi radio di Kampus Bukit</h3>
+  <div class="grid">
+    <article class="card" id="f-ant"><h4>Antena</h4><dl><dt>Tugas</dt><dd>Memancarkan dan menangkap gelombang radio 3,5 GHz.</dd><dt>Ibaratnya</dt><dd>Mulut dan telinga.</dd><dt>Catatan</dt><dd>Bila cakupan terlalu luas, atenuator dipasang untuk meredam daya.</dd></dl></article>
+    <article class="card" id="f-usrp"><h4>USRP B200mini</h4><dl><dt>Tugas</dt><dd>Radio berbasis perangkat lunak: mengubah cuplikan digital menjadi sinyal radio dan sebaliknya. Jangkauan frekuensi 70 MHz sampai 6 GHz.</dd><dt>Ibaratnya</dt><dd>Penerjemah antara komputer dan udara.</dd><dt>Kalau bermasalah</dt><dd>Tidak terbaca bila memakai port atau kabel yang lambat. Tanpa GPSDO, ketepatan frekuensinya perlu diperiksa.</dd><dt>Cara cek</dt><dd><code>uhd_find_devices</code> dan <code>uhd_usrp_probe</code></dd></dl></article>
+    <article class="card" id="f-gnb"><h4>Komputer stasiun basis (srsRAN)</h4><dl><dt>Tugas</dt><dd>Menjalankan gNB: seluruh pengolahan 5G, penjadwalan HP, serta sambungan ke VM-1 dan VM-2.</dd><dt>Ibaratnya</dt><dd>Menara seluler dalam bentuk komputer.</dd><dt>Kenapa tidak di mesin virtual</dt><dd>Aliran cuplikan dari USRP sangat besar (kira-kira 550 sampai 740 Mbps per arah) dan harus tepat waktu, sehingga harus dekat dengan radionya.</dd></dl></article>
+    <article class="card" id="f-rrc"><h4>RRC</h4><dl><dt>Tugas</dt><dd>Membuat, mengubah, dan memutus sambungan radio; menyampaikan konfigurasi ke HP.</dd><dt>Ibaratnya</dt><dd>Petugas yang membukakan pintu.</dd></dl></article>
+    <article class="card" id="f-pdcp"><h4>PDCP</h4><dl><dt>Tugas</dt><dd>Menyandikan dan menjaga keutuhan data di udara, menomori dan mengurutkan paket.</dd><dt>Ibaratnya</dt><dd>Menyegel amplop dan memberi nomor urut.</dd></dl></article>
+    <article class="card" id="f-rlc"><h4>RLC</h4><dl><dt>Tugas</dt><dd>Memotong paket sesuai kapasitas dan mengirim ulang potongan yang hilang.</dd><dt>Ibaratnya</dt><dd>Kurir yang memecah kiriman besar.</dd></dl></article>
+    <article class="card" id="f-mac"><h4>MAC</h4><dl><dt>Tugas</dt><dd>Menentukan HP mana mendapat sumber daya radio kapan, memilih modulasi, dan mengatur kirim ulang cepat.</dd><dt>Ibaratnya</dt><dd>Pengatur antrean.</dd></dl></article>
+    <article class="card" id="f-phy"><h4>PHY</h4><dl><dt>Tugas</dt><dd>Pengodean, modulasi (misalnya 64-QAM), dan OFDM. Bagian yang paling berat bagi prosesor.</dd><dt>Ibaratnya</dt><dd>Mengubah tulisan menjadi bunyi.</dd></dl></article>
+    <article class="card" id="f-uhd"><h4>UHD</h4><dl><dt>Tugas</dt><dd>Driver resmi yang menghubungkan srsRAN dengan USRP.</dd><dt>Ibaratnya</dt><dd>Sopir yang tahu cara mengendalikan alatnya.</dd></dl></article>
+  </div>
+
+  <h3 style="margin-top:14px">VM-1: bidang kendali</h3>
+  <div class="grid">
+    <article class="card" id="f-vm1"><h4>VM-1</h4><dl><dt>Tugas</dt><dd>Mesin virtual (2 vCore, memori 4 GB, Ubuntu 24 LTS) yang menjalankan seluruh fungsi pengaturan Open5GS dan basis data.</dd><dt>Ibaratnya</dt><dd>Kantor pusat.</dd><dt>Cara cek</dt><dd><code>systemctl status open5gs-amfd</code> (ganti nama layanan sesuai fungsi)</dd></dl></article>
+    <article class="card" id="f-amf"><h4>AMF</h4><dl><dt>Tugas</dt><dd>Pintu masuk kendali: menerima stasiun basis, mendaftarkan HP, memulai otentikasi, dan melacak status HP.</dd><dt>Ibaratnya</dt><dd>Resepsionis.</dd><dt>Kalau mati</dt><dd>Stasiun basis dan HP tidak bisa masuk.</dd></dl></article>
+    <article class="card" id="f-ausf"><h4>AUSF</h4><dl><dt>Tugas</dt><dd>Memutuskan apakah HP lolos otentikasi.</dd><dt>Ibaratnya</dt><dd>Penguji keaslian.</dd><dt>Kalau mati</dt><dd>Semua pendaftaran gagal.</dd></dl></article>
+    <article class="card" id="f-udm"><h4>UDM</h4><dl><dt>Tugas</dt><dd>Membuka samaran SUCI, menyiapkan bahan otentikasi, dan memberi data langganan.</dd><dt>Ibaratnya</dt><dd>Petugas arsip rahasia.</dd></dl></article>
+    <article class="card" id="f-udr"><h4>UDR</h4><dl><dt>Tugas</dt><dd>Perantara baca dan tulis data pelanggan ke basis data.</dd><dt>Ibaratnya</dt><dd>Lemari arsip.</dd></dl></article>
+    <article class="card" id="f-mongo"><h4>MongoDB</h4><dl><dt>Tugas</dt><dd>Menyimpan data pelanggan.</dd><dt>Ibaratnya</dt><dd>Buku induk.</dd><dt>Cara cek</dt><dd><code>systemctl status mongod</code></dd></dl></article>
+    <article class="card" id="f-webui"><h4>WebUI</h4><dl><dt>Tugas</dt><dd>Halaman web untuk menambah dan mengubah data pelanggan, pada port 9999.</dd><dt>Ibaratnya</dt><dd>Formulir pendaftaran anggota.</dd></dl></article>
+    <article class="card" id="f-nrf"><h4>NRF</h4><dl><dt>Tugas</dt><dd>Mencatat semua fungsi yang aktif agar bisa saling menemukan.</dd><dt>Ibaratnya</dt><dd>Buku telepon.</dd><dt>Kalau mati</dt><dd>Fungsi inti tidak menemukan satu sama lain.</dd></dl></article>
+    <article class="card" id="f-scp"><h4>SCP</h4><dl><dt>Tugas</dt><dd>Perantara pesan antarfungsi inti. Pada peta, sebagian pesan digambar langsung agar mudah diikuti.</dd><dt>Ibaratnya</dt><dd>Operator telepon.</dd></dl></article>
+    <article class="card" id="f-smf"><h4>SMF</h4><dl><dt>Tugas</dt><dd>Membuat dan menutup sesi data, memberi alamat IP, dan memerintah UPF.</dd><dt>Ibaratnya</dt><dd>Pengatur jalur.</dd><dt>Kalau mati</dt><dd>HP bisa terdaftar tetapi tidak mendapat sambungan data.</dd></dl></article>
+    <article class="card" id="f-pcf"><h4>PCF</h4><dl><dt>Tugas</dt><dd>Memberikan aturan layanan, misalnya prioritas dan batas laju.</dd><dt>Ibaratnya</dt><dd>Buku peraturan.</dd></dl></article>
+    <article class="card" id="f-nssf"><h4>NSSF</h4><dl><dt>Tugas</dt><dd>Memilih irisan jaringan (slice). Proyek ini tidak menguji network slicing; fungsi ini ikut berjalan sebagai bawaan.</dd><dt>Ibaratnya</dt><dd>Petunjuk arah loket.</dd></dl></article>
+    <article class="card" id="f-bsf"><h4>BSF</h4><dl><dt>Tugas</dt><dd>Mencatat PCF mana yang melayani sesi tertentu.</dd><dt>Ibaratnya</dt><dd>Catatan penanggung jawab.</dd></dl></article>
+  </div>
+
+  <h3 style="margin-top:14px">VM-2, VM-3, dan luar jaringan</h3>
+  <div class="grid">
+    <article class="card" id="f-vm2"><h4>VM-2</h4><dl><dt>Tugas</dt><dd>Mesin virtual khusus data pengguna: UPF dan NAT.</dd><dt>Ibaratnya</dt><dd>Gerbang tol.</dd></dl></article>
+    <article class="card" id="f-upf"><h4>UPF</h4><dl><dt>Tugas</dt><dd>Membuka dan membungkus terowongan GTP-U, meneruskan paket sesuai perintah SMF.</dd><dt>Ibaratnya</dt><dd>Penyortir paket.</dd><dt>Cara cek</dt><dd><code>ip addr show ogstun</code> dan <code>systemctl status open5gs-upfd</code></dd></dl></article>
+    <article class="card" id="f-nat"><h4>NAT dan penerusan paket</h4><dl><dt>Tugas</dt><dd>Mengganti alamat HP dengan alamat VM-2 agar bisa keluar ke jaringan lain.</dd><dt>Ibaratnya</dt><dd>Alamat pengirim bersama.</dd><dt>Kalau bermasalah</dt><dd>HP punya IP tetapi tidak bisa membuka internet.</dd><dt>Cara cek</dt><dd><code>sysctl net.ipv4.ip_forward</code> dan <code>sudo iptables -t nat -L -n</code></dd></dl></article>
+    <article class="card" id="f-vm3"><h4>VM-3</h4><dl><dt>Tugas</dt><dd>Server pengukuran dan pemantau.</dd><dt>Ibaratnya</dt><dd>Wasit.</dd></dl></article>
+    <article class="card" id="f-iperf"><h4>Server iperf3</h4><dl><dt>Tugas</dt><dd>Lawan uji untuk mengukur laju data; juga tujuan ping.</dd><dt>Ibaratnya</dt><dd>Lintasan lari dengan pencatat waktu.</dd><dt>Cara cek</dt><dd><code>iperf3 -s</code></dd></dl></article>
+    <article class="card" id="f-mon"><h4>Skrip pemantau</h4><dl><dt>Tugas</dt><dd>Mencatat status layanan beserta waktunya secara berkala.</dd><dt>Ibaratnya</dt><dd>Satpam yang berkeliling dan mencatat.</dd></dl></article>
+    <article class="card" id="f-inet"><h4>Internet</h4><dl><dt>Tugas</dt><dd>Jaringan luar yang diakses HP untuk membuktikan layanan data berjalan.</dd><dt>Ibaratnya</dt><dd>Dunia di luar gerbang.</dd></dl></article>
+  </div>
+</section>
+
+<section id="jalur" class="card">
+  <h2>Fungsi setiap jalur</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Jalur</th><th>Menghubungkan</th><th>Yang lewat</th><th>Protokol</th><th>Kalau putus</th></tr></thead>
+    <tbody>
+      <tr><td>Radio 5G NR</td><td>HP dan antena</td><td>Pesan kendali dan data</td><td>Pita n78, TDD</td><td>HP tidak menemukan jaringan</td></tr>
+      <tr><td>USB 3.0</td><td>USRP dan komputer stasiun basis</td><td>Cuplikan sinyal digital</td><td>UHD (arsitektur Split-8)</td><td>Tidak ada pancaran</td></tr>
+      <tr><td>N1</td><td>HP dan AMF (logis)</td><td>Pesan NAS: daftar, otentikasi, sesi</td><td>NAS, menumpang radio dan N2</td><td>HP tidak bisa mendaftar</td></tr>
+      <tr><td>N2</td><td>Stasiun basis dan AMF</td><td>Pesan kendali</td><td>NGAP di atas SCTP 38412</td><td>Stasiun basis dan HP tidak diterima</td></tr>
+      <tr><td>N3</td><td>Stasiun basis dan UPF</td><td>Data pengguna</td><td>GTP-U, UDP 2152, tanpa enkripsi</td><td>Terdaftar tetapi tanpa data</td></tr>
+      <tr><td>N4</td><td>SMF dan UPF</td><td>Perintah pengelolaan sesi</td><td>PFCP, UDP 8805</td><td>Sesi data gagal dibuat</td></tr>
+      <tr><td>N6</td><td>UPF ke internet dan VM-3</td><td>Paket IP biasa</td><td>IP</td><td>Tidak ada internet atau server uji</td></tr>
+      <tr><td>SBI</td><td>Antar fungsi inti di VM-1</td><td>Permintaan layanan</td><td>HTTP/2</td><td>Fungsi inti tidak bisa bekerja sama</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="parameter" class="card">
+  <h2>Parameter radio dan jaringan (rencana)</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Parameter</th><th>Nilai</th><th>Artinya</th></tr></thead>
+    <tbody>
+      <tr><td>Mode</td><td>5G Standalone</td><td>Memakai jaringan inti 5G penuh, tanpa 4G</td></tr>
+      <tr><td>Pita</td><td>n78, TDD</td><td>Kirim dan terima bergantian waktu pada frekuensi yang sama</td></tr>
+      <tr><td>Frekuensi tengah</td><td>3540 MHz (NR-ARFCN 636000)</td><td>Titik tengah kanal</td></tr>
+      <tr><td>Lebar pita</td><td>20 MHz</td><td>Lebar jalan; dipilih agar ringan bagi komputer</td></tr>
+      <tr><td>Jarak subpembawa</td><td>30 kHz, 51 blok sumber daya</td><td>Cara kanal dibagi menjadi bagian kecil</td></tr>
+      <tr><td>Lapisan ruang</td><td>1</td><td>Satu aliran data, tanpa MIMO</td></tr>
+      <tr><td>PLMN</td><td>MCC 001, MNC 01</td><td>Kode jaringan uji. Untuk iPhone, kode privat 999 perlu dipertimbangkan tim</td></tr>
+      <tr><td>TAC</td><td>1</td><td>Kode area, sama di AMF dan stasiun basis</td></tr>
+      <tr><td>Alamat perangkat</td><td>10.45.0.0/16</td><td>Rentang IP yang dibagikan ke HP</td></tr>
+      <tr><td>Daya pancar</td><td>Serendah mungkin</td><td>Cakupan dibatasi pada area uji</td></tr>
+      <tr><td>Perkiraan laju puncak</td><td>Sekitar 57,3 Mbps (hitungan)</td><td>Dasar target lebih dari 30 Mbps. Ini bukan hasil ukur</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="uji" class="card">
+  <h2>Delapan pengujian</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Kode</th><th>Pertanyaan yang dijawab</th><th>Cara</th><th>Target</th><th>Hasil</th></tr></thead>
+    <tbody>
+      <tr><td>V1</td><td>Berapa lama HP mendaftar?</td><td>Waktu antara dua pesan di N2, 10 kali</td><td>Ditetapkan pada B-200</td><td>belum diukur</td></tr>
+      <tr><td>V2</td><td>Seberapa cepat?</td><td>iperf3 60 detik, naik dan turun, TCP dan UDP, 5 kali</td><td>Turun lebih dari 30 Mbps (sekurangnya 1,5 bit/s/Hz)</td><td>belum diukur</td></tr>
+      <tr><td>V3</td><td>Seberapa responsif?</td><td>Ping 1.000 paket, 3 sesi; total dikurangi jalur antarkampus</td><td>Segmen 5G rata-rata kurang dari 35 ms (menunggu persetujuan pembimbing)</td><td>belum diukur</td></tr>
+      <tr><td>V4</td><td>Banyak paket hilang?</td><td>Ping 10.000 paket</td><td>Kurang dari 0,1%</td><td>belum diukur</td></tr>
+      <tr><td>V5</td><td>Berapa perangkat sekaligus?</td><td>Tambah perangkat bertahap, 3 kali</td><td>Semua terdaftar dan mengalirkan data; jumlahnya dicatat</td><td>belum diukur</td></tr>
+      <tr><td>V6</td><td>Aman dan selalu berhasil masuk?</td><td>20 kali daftar, rekam paket N2</td><td>Tanpa kegagalan; SUPI tidak terbaca; NAS tersandi</td><td>belum diuji</td></tr>
+      <tr><td>V7</td><td>Tahan menyala?</td><td>Pemantau 24 jam, tiap 60 detik</td><td>Ditetapkan pada B-200 (usulan awal 99%)</td><td>belum diukur</td></tr>
+      <tr><td>V8</td><td>Bagaimana dibanding Wi-Fi?</td><td>Server, lokasi, perangkat, dan waktu yang setara</td><td>Dibandingkan; kriteria menunggu keputusan pembimbing</td><td>belum diukur</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="tahap" class="card">
+  <h2>Urutan pengerjaan tim</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Fase</th><th>Yang dikerjakan</th><th>Selesai bila</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Identifikasi masalah</td><td>Dokumen B-100 jadi</td></tr>
+      <tr><td>2</td><td>Studi literatur dan standar</td><td>Landasan teori dan rentang target ada</td></tr>
+      <tr><td>3</td><td>Perancangan</td><td>B-200 disetujui pembimbing</td></tr>
+      <tr><td>4</td><td>Verifikasi perangkat dan jalur antarkampus</td><td>USRP terbaca, port terbuka, latensi jalur diketahui</td></tr>
+      <tr><td>5a</td><td>Jaringan inti</td><td>Fungsi inti berjalan, pelanggan terdaftar</td></tr>
+      <tr><td>5b</td><td>Bidang pengguna</td><td>Perangkat mendapat alamat dan akses jaringan luar</td></tr>
+      <tr><td>5c</td><td>Jaringan akses radio</td><td>Stasiun basis tersambung dan perangkat terdaftar</td></tr>
+      <tr><td>6</td><td>Pengujian, analisis, seminar</td><td>Data uji lengkap, B-300, B-400, laporan akhir</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="masalah" class="card">
+  <h2>Kalau bermasalah, periksa ini</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Gejala</th><th>Kemungkinan penyebab</th><th>Yang diperiksa</th></tr></thead>
+    <tbody>
+      <tr><td>USRP tidak terbaca</td><td>Port atau kabel bukan USB 3.0, driver belum lengkap</td><td><code>uhd_find_devices</code>, ganti port dan kabel</td></tr>
+      <tr><td>Stasiun basis ditolak atau tak tersambung</td><td>Alamat AMF salah, SCTP diblokir, PLMN atau TAC beda</td><td>Log AMF, <code>sudo tcpdump -i any sctp port 38412</code></td></tr>
+      <tr><td>HP tidak menemukan jaringan</td><td>Frekuensi meleset, daya terlalu kecil, HP tidak mendukung, kode jaringan tidak cocok</td><td>Log stasiun basis, dukungan perangkat, pencarian jaringan manual</td></tr>
+      <tr><td>Pendaftaran ditolak</td><td>IMSI, K, atau OPc tidak sama; nomor urut otentikasi tidak sinkron</td><td>Log AMF, AUSF, dan UDM</td></tr>
+      <tr><td>Terdaftar tanpa alamat IP</td><td>Nama jaringan data (DNN) beda, N4 bermasalah</td><td>Log SMF dan UPF</td></tr>
+      <tr><td>Punya IP tanpa internet</td><td>N3 diblokir, NAT atau penerusan paket mati, DNS</td><td><code>sudo tcpdump -i any udp port 2152</code>, aturan NAT</td></tr>
+      <tr><td>Laju rendah</td><td>Prosesor kewalahan, sinyal lemah, MTU terlalu besar</td><td>Beban prosesor, log stasiun basis, uji MTU</td></tr>
+      <tr><td>Sambungan putus-putus</td><td>Ketepatan jam radio, komputer terlambat memproses</td><td>Pesan late atau underflow pada log; acuan frekuensi luar</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="hasil" class="card">
+  <h2>Hasil akhirnya nanti</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Keluaran</th><th>Wujudnya</th></tr></thead>
+    <tbody>
+      <tr><td>Purwarupa jaringan</td><td>HP terdaftar, mendapat sesi data, dan mengakses jaringan luar</td></tr>
+      <tr><td>Dokumentasi</td><td>Arsitektur, konfigurasi, prosedur penggelaran</td></tr>
+      <tr><td>Repositori</td><td>Kode konfigurasi beserta README (tanpa kunci rahasia)</td></tr>
+      <tr><td>Data uji</td><td>Tabel dan grafik V1 sampai V8, target dibanding capaian, analisis bila gagal</td></tr>
+      <tr><td>Dokumen</td><td>B-200, B-300, B-400, laporan akhir</td></tr>
+      <tr><td>Materi pameran</td><td>Poster dan video demonstrasi sesuai panduan Capstone</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="tanya" class="card">
+  <h2>Tanya jawab yang mungkin muncul</h2>
+  <details><summary>Adik membuat apa?</summary><p>Jaringan seluler 5G privat skala kampus berbasis perangkat lunak sumber terbuka, yang bisa dipakai HP untuk mendaftar dan mengakses data, lalu diuji unjuk kerjanya.</p></details>
+  <details><summary>Alat fisiknya mana?</summary><p>USRP, antena, komputer stasiun basis, kartu SIM, dan HP. Jaringan intinya berjalan di server kampus.</p></details>
+  <details><summary>Kalau perangkat lunaknya sumber terbuka, apa buatan kalian?</summary><p>Rancangan topologi dua kampus, integrasi seluruh komponen, konfigurasi, skrip pemantau, prosedur penggelaran, dan data validasinya.</p></details>
+  <details><summary>Bedanya dengan Wi-Fi?</summary><p>Jaringan ini memperlihatkan prosedur seluler: kartu SIM, otentikasi 5G-AKA, jaringan inti, dan sesi data. Hal itu tidak bisa diamati pada Wi-Fi biasa.</p></details>
+  <details><summary>Mengapa dua kampus?</summary><p>Server berada di Sudirman, sedangkan pengujian dilakukan di Bukit. Stasiun basis ditaruh dekat radio, dan hanya N2 serta N3 yang menyeberang antarkampus.</p></details>
+  <details><summary>Kenapa hanya 20 MHz?</summary><p>Agar beban prosesor dan aliran data lewat USB tetap ringan. Karena itu hasilnya juga dilaporkan sebagai efisiensi spektral, bukan dibandingkan mentah dengan operator.</p></details>
+  <details><summary>Bisa dipakai umum?</summary><p>Tidak. Hanya untuk area uji dengan daya rendah, dan bentuk izin pemancaran dikonfirmasi bersama pembimbing sebelum memancar.</p></details>
+  <details><summary>Sudah jadi?</summary><p>Belum. Yang ada saat ini identifikasi masalah, rancangan, dan pengukuran awal Wi-Fi.</p></details>
+</section>
+
+<section id="kamus" class="card">
+  <h2>Kamus singkat</h2>
+  <div class="wrap"><table>
+    <tbody>
+      <tr><td>UE</td><td>Perangkat pengguna, misalnya HP</td></tr>
+      <tr><td>gNB</td><td>Stasiun basis 5G</td></tr>
+      <tr><td>Core</td><td>Jaringan inti, pengatur seluruh jaringan</td></tr>
+      <tr><td>SDR</td><td>Radio yang fungsinya diatur perangkat lunak</td></tr>
+      <tr><td>VM</td><td>Mesin virtual, komputer tiruan di dalam server</td></tr>
+      <tr><td>SUPI / SUCI</td><td>Identitas pelanggan asli / versi tersamarnya</td></tr>
+      <tr><td>IMSI, K, OPc</td><td>Nomor pelanggan dan kunci rahasia pada SIM</td></tr>
+      <tr><td>PLMN, TAC</td><td>Kode jaringan dan kode area</td></tr>
+      <tr><td>DNN</td><td>Nama jaringan data yang diminta HP</td></tr>
+      <tr><td>NAS / RRC</td><td>Pesan HP dengan jaringan inti / dengan stasiun basis</td></tr>
+      <tr><td>GTP-U</td><td>Terowongan pembawa data pengguna</td></tr>
+      <tr><td>NGAP, PFCP</td><td>Bahasa pesan di N2 dan N4</td></tr>
+      <tr><td>RTT</td><td>Waktu pergi-pulang sebuah paket</td></tr>
+      <tr><td>bit/s/Hz</td><td>Efisiensi spektral: laju data per lebar pita</td></tr>
+    </tbody>
+  </table></div>
+</section>
+</div>
+
+<script>
+// Kerusakan: [judul, penjelasan, jalur yang memerah (pasangan simpul), tulisan di HP]
+const RUSAK = {
+  usb: ["USRP tidak bisa dipakai", "Komputer tidak bisa menyetel radio, jadi tidak ada pancaran. Periksa port dan kabel USB 3.0, lalu jalankan uhd_find_devices.", "usrp-gnb", "Tidak ada layanan"],
+  n2: ["Stasiun basis tidak diterima", "Pesan ke AMF tidak sampai. Periksa alamat VM-1, port SCTP 38412 antarkampus, dan kesamaan PLMN serta TAC.", "gnb-amf", "Tidak ada layanan"],
+  sim: ["Pendaftaran ditolak", "Kunci di SIM tidak cocok dengan data di basis data, sehingga SIM menolak tantangan dan otentikasi gagal. Periksa IMSI, K, dan OPc.", "", "Ditolak"],
+  n4: ["Sesi data gagal dibuat", "SMF tidak bisa memerintah UPF. HP tetap terdaftar tetapi tidak mendapat alamat IP. Periksa UDP 8805 antara VM-1 dan VM-2.", "smf-upf", "5G tanpa data"],
+  n3: ["Terdaftar, tetapi data tidak lewat", "HP punya alamat IP, tetapi paket tidak sampai ke VM-2. Periksa UDP 2152 antarkampus dan MTU.", "gnb-upf", "5G tanpa internet"],
+  net: ["Tidak bisa keluar ke internet", "Terowongan bekerja, tetapi VM-2 tidak bisa meneruskan ke luar. Periksa NAT, penerusan paket, dan sambungan VM-2. Uji ke VM-3 secara terpisah masih mungkin.", "nat-inet", "Halaman tidak terbuka"]
+};
+// batas(): kalau ada kerusakan yang dicentang sebelum atau pada pesan i, berhenti di pesan pertama yang terkena
+function batas(fatal, i, aktif) {
+  for (let f = 0; f <= i && f < fatal.length; f++) if (fatal[f] && aktif[fatal[f]]) return { i: f, gagal: fatal[f] };
+  return { i: i, gagal: null };
+}
+
+if (typeof document === "undefined") {
+  const ok = (c, m) => { if (!c) throw new Error(m); };
+  const f = [undefined, undefined, "usb", "n2", undefined, "sim"];
+  ok(batas(f, 5, {}).i === 5 && !batas(f, 5, {}).gagal, "tanpa kerusakan");
+  ok(batas(f, 1, { usb: true }).gagal === null, "belum gagal sebelum waktunya");
+  ok(batas(f, 5, { n2: true }).i === 3, "berhenti di pesan terkena");
+  ok(batas(f, 5, { sim: true, usb: true }).gagal === "usb", "kerusakan paling awal menang");
+  console.log("cek logika lulus");
+} else {
+  const $ = id => document.getElementById(id);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const NS = "http://www.w3.org/2000/svg";
+  const nama = id => { const h = document.querySelector("#f-" + id + " h4"); return h ? h.textContent : id; };
+  const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // satu sumber data: daftar alur di halaman
+  const pesan = [{ path: [], tahap: -1, judul: "Semua masih mati", isi: "Belum ada jaringan. Tekan Putar atau Berikutnya untuk menyalakannya.", tek: "", hp: "Tidak ada layanan|Layar kosong|Belum ada jaringan|0" }];
+  const tahap = $$(".stage");
+  tahap.forEach((s, t) => s.querySelectorAll("li").forEach(li => {
+    const n = pesan.length;
+    pesan.push({ path: li.dataset.path.split(" "), tahap: t, judul: li.querySelector("b").textContent, isi: li.querySelector("p").textContent,
+      tek: li.querySelector("small").textContent, hp: li.dataset.hp, data: li.dataset.k === "data", fatal: li.dataset.fatal, v: li.dataset.v });
+    li.insertAdjacentHTML("afterbegin", "<i>" + n + "</i>");
+    const b = document.createElement("button");
+    b.textContent = "Tampilkan di peta";
+    b.onclick = () => { berhenti(); pergi(n); $("simulasi").scrollIntoView(); };
+    li.appendChild(b);
+  }));
+  const fatal = pesan.map(p => p.fatal);
+  const akhir = pesan.length - 1;
+  $("slider").max = akhir;
+
+  const grup = { gnb: ["rrc", "pdcp", "rlc", "mac", "phy", "uhd"], vm1: ["amf", "ausf", "udm", "udr", "nrf", "scp", "webui", "mongo", "smf", "pcf", "nssf", "bsf"], vm2: ["upf", "nat"], vm3: ["iperf", "mon"], ue: ["sim"] };
+  const simpul = {}; $$(".node").forEach(g => simpul[g.dataset.id] = g);
+
+  tahap.forEach((s, t) => {
+    const b = document.createElement("button");
+    b.textContent = (t + 1) + ". " + s.dataset.tahap;
+    b.onclick = () => { berhenti(); pergi(pesan.findIndex(p => p.tahap === t)); };
+    $("chips").appendChild(b);
+  });
+
+  let kini = 0, main = false, jadwal = 0, anim = 0;
+  const pilih = id => {
+    $$(".node.pick").forEach(g => g.classList.remove("pick"));
+    if (!simpul[id]) return;
+    simpul[id].classList.add("pick");
+    $("pick").innerHTML = $("f-" + id).innerHTML;
+  };
+  Object.entries(simpul).forEach(([id, g]) => {
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", "Fungsi " + nama(id));
+    g.addEventListener("click", () => pilih(id));
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pilih(id); } });
+  });
+
+  // ruas jalur antara dua simpul: pakai garis peta bila ada, kalau tidak buat garis sementara
+  const ruas = (a, b) => {
+    for (const l of $$("#links .link")) {
+      const d = l.dataset;
+      if ((d.a === a && d.b === b) || (d.a === b && d.b === a)) return { el: l.querySelector("path"), balik: d.a !== a, garis: l };
+    }
+    const tengah = id => { const r = simpul[id].querySelector("rect").getBBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", "M" + tengah(a).join(" ") + "L" + tengah(b).join(" "));
+    $("tmp").appendChild(p);
+    return { el: p, balik: false };
+  };
+
+  const gerak = (segmen, lama) => {
+    cancelAnimationFrame(anim);
+    const dot = $("dot");
+    if (!segmen.length) { dot.setAttribute("cx", -40); return; }
+    const panjang = segmen.map(s => s.el.getTotalLength());
+    const total = panjang.reduce((a, b) => a + b, 0);
+    let mulai = null;
+    const langkah = t => {
+      if (mulai === null) mulai = t;
+      const u = tenang ? 1 : Math.min(1, (t - mulai) / lama);
+      let s = u * total, k = 0;
+      while (k < segmen.length - 1 && s > panjang[k]) s -= panjang[k++];
+      const titik = segmen[k].el.getPointAtLength(segmen[k].balik ? panjang[k] - s : s);
+      dot.setAttribute("cx", titik.x); dot.setAttribute("cy", titik.y);
+      const peta = $("map");
+      if (peta.scrollWidth > peta.clientWidth) peta.scrollLeft = titik.x * $("svg").clientWidth / 1490 - peta.clientWidth / 2;
+      if (u < 1) anim = requestAnimationFrame(langkah);
+    };
+    anim = requestAnimationFrame(langkah);
+  };
+
+  const aktif = () => Object.fromEntries($$("[data-rusak]").map(c => [c.dataset.rusak, c.checked]));
+
+  function pergi(i) {
+    const h = batas(fatal, Math.max(0, Math.min(akhir, i)), aktif());
+    kini = h.i;
+    const p = pesan[kini], r = h.gagal && RUSAK[h.gagal];
+
+    const hidup = new Set(["ue", "ueransim"]);
+    pesan.slice(0, kini + 1).forEach(q => q.path.forEach(id => hidup.add(id)));
+    Object.entries(grup).forEach(([induk, anak]) => {
+      if (induk === "gnb" || induk === "ue") { if (hidup.has(induk)) anak.forEach(a => hidup.add(a)); }
+      else if (anak.some(a => hidup.has(a))) hidup.add(induk);
+    });
+    hidup.delete("ueransim");
+    $$(".node").forEach(g => { g.classList.toggle("on", hidup.has(g.dataset.id)); g.classList.toggle("now", p.path.includes(g.dataset.id)); });
+
+    $("map").classList.toggle("isdata-map", !!p.data);
+    $("tmp").textContent = "";
+    $$("#links .link").forEach(l => l.classList.remove("now", "cut"));
+    const segmen = [];
+    for (let k = 0; k + 1 < p.path.length; k++) { const s = ruas(p.path[k], p.path[k + 1]); if (s.garis) s.garis.classList.add("now"); segmen.push(s); }
+    if (r && r[2]) { const l = document.querySelector('[data-a="' + r[2].split("-")[0] + '"][data-b="' + r[2].split("-")[1] + '"]'); l.classList.remove("now"); l.classList.add("cut"); }
+    gerak(r ? [] : segmen, +$("speed").value * 0.75);
+
+    $("count").textContent = "Pesan " + kini + " dari " + akhir + (p.tahap < 0 ? "" : " · Tahap " + (p.tahap + 1) + ": " + tahap[p.tahap].dataset.tahap);
+    $("route").textContent = p.path.length > 1 ? nama(p.path[0]) + " → " + nama(p.path[p.path.length - 1]) : p.path.length ? nama(p.path[0]) : "";
+    $("title").textContent = r ? "Gagal: " + r[0] : p.judul;
+    $("desc").textContent = r ? r[1] : p.isi;
+    if (p.v && !r) { const s = document.createElement("span"); s.className = "badge"; s.textContent = p.v; $("desc").appendChild(s); }
+    $("tech").textContent = r ? "Pesan yang gagal: " + p.judul : p.tek;
+    $("now").classList.toggle("isbad", !!r);
+    $("now").classList.toggle("isdata", !!p.data);
+
+    let hp = pesan[0].hp;
+    for (let k = 0; k <= kini; k++) if (pesan[k].hp) hp = pesan[k].hp;
+    const [jaringan, layar, ket, batang] = hp.split("|");
+    $("net").textContent = r ? r[3] : jaringan;
+    $("screen").textContent = r ? "Gagal" : layar;
+    $("screen").className = "big" + (r ? " bad" : "");
+    $("sub").textContent = r ? r[0] : ket;
+    $$("#sig i").forEach((b, k) => b.classList.toggle("l", !(r && ["usb", "n2", "sim"].includes(h.gagal)) && k < +batang));
+
+    pilih(p.path.length ? p.path[p.path.length - 1] : "ue");
+
+    $("log").textContent = "";
+    for (let k = kini; k >= Math.max(1, kini - 5); k--) {
+      const li = document.createElement("li"), b = document.createElement("button");
+      b.textContent = k + ". " + pesan[k].judul; b.setAttribute("aria-current", k === kini);
+      b.onclick = () => { berhenti(); pergi(k); };
+      li.appendChild(b); $("log").appendChild(li);
+    }
+    $("slider").value = kini;
+    $$("#chips button").forEach((b, t) => b.setAttribute("aria-current", t === p.tahap));
+    $("prev").disabled = kini === 0;
+    $("next").disabled = !!r || kini === akhir;
+    if (r || kini === akhir) berhenti();
+  }
+
+  function berhenti() { main = false; clearTimeout(jadwal); $("play").textContent = "Putar"; }
+  function lanjut() { jadwal = setTimeout(() => { pergi(kini + 1); if (main) lanjut(); }, +$("speed").value); }
+  $("play").onclick = () => {
+    if (main) return berhenti();
+    if ($("next").disabled && kini === akhir) pergi(0);
+    if ($("next").disabled) return;
+    main = true; $("play").textContent = "Jeda";
+    if (!$("stage").classList.contains("full")) $("stage").scrollIntoView();
+    pergi(kini + 1); if (main) lanjut();
+  };
+  $("next").onclick = () => { berhenti(); pergi(kini + 1); };
+  $("prev").onclick = () => { berhenti(); pergi(kini - 1); };
+  $("reset").onclick = () => { berhenti(); $$("[data-rusak]").forEach(c => c.checked = false); pergi(0); };
+  $("slider").oninput = () => { berhenti(); pergi(+$("slider").value); };
+  $$("[data-rusak]").forEach(c => c.onchange = () => { berhenti(); pergi(kini); });
+  const perbesar = ya => { $("stage").classList.toggle("full", ya); $("full").setAttribute("aria-pressed", ya); $("full").textContent = ya ? "Kecilkan peta" : "Perbesar peta"; };
+  $("full").onclick = () => perbesar(!$("stage").classList.contains("full"));
+  addEventListener("keydown", e => { if (e.key === "Escape") perbesar(false); });
+  $("nojs").hidden = true;
+  pergi(0);
+}
+</script>

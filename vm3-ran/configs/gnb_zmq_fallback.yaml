@@ -1,0 +1,23 @@
+﻿# gNB FALLBACK TANPA HARDWARE RF — driver ZeroMQ (uji gNB end-to-end di VM tanpa USRP)
+# Syarat: butuh srsUE (dari repositori lama srsRAN 4G) sebagai UE-nya; UERANSIM tidak bisa lewat ZMQ.
+# Referensi pola: github.com/ngkore/Open5GS-srsRAN (ZMQ single-VM guide).
+log:
+  filename: /tmp/gnb_zmq.log
+  all_level: info
+gnb_id: 0x19
+amf:
+  addr: 192.168.133.2        # <--PROYEK
+  port: 38412
+  bind_addr: 192.168.135.2   # <--PROYEK
+ru_sdr:
+  device_driver: zmq        # <- virtual RF
+  device_args: tx_port=tcp://*:2000,rx_port=tcp://localhost:2001,id=gnb,base_srate=23.04e6
+cell_cfg:
+  dl_arfcn: 636000          # 3540 MHz (konsisten dgn config RF nyata)
+  band: 78
+  channel_bandwidth_MHz: 20
+  common_scs: 30
+  plmn: "51011"
+  tac: 7
+  pci: 500
+# UE side (srsUE): rf.device_name=zmq; device_args=tx_port=tcp://*:2001,rx_port=tcp://localhost:2000,id=ue,base_srate=23.04e6

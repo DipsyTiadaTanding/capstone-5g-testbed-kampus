@@ -1,0 +1,14 @@
+﻿# /etc/open5gs/ausf.yaml - VM-1
+logger:
+  file: /var/log/open5gs/ausf.log
+  level: info
+
+ausf:
+  sbi:
+    server:
+      - address: 127.0.0.1
+        port: 7779        # <--PROYEK
+    client:
+      nrf:
+        - address: 127.0.0.1
+          port: 7777

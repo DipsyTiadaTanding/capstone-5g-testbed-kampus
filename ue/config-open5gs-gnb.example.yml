@@ -1,0 +1,19 @@
+﻿# UERANSIM gNB (software gNB untuk jalur B) — salin ke mesin latihan/server
+# SKEMA RESMI UERANSIM (riset: repo aligungr/UERANSIM config/open5gs-gnb.yaml)
+mcc: '510'                 # <--PROYEK (harus = amf.yaml Open5GS)
+mnc: '11'                  # <--PROYEK
+
+nci: '0x000000010'
+idLength: 32
+tac: '7'                   # <--PROYEK (= tai.tac amf.yaml & cell_cfg.tac srsRAN)
+
+linkIp: 0.0.0.0
+ngapIp: 192.168.135.2       # <--PROYEK IP mesin ini (di server = VM-3; di laptop = IP lokal)
+gtpIp: 192.168.135.2        # <--PROYEK idem
+
+amfConfigs:
+  - address: 192.168.133.2  # <--PROYEK IP AMF/VM-1
+    port: 38412
+
+slices:
+  - sst: 0x1

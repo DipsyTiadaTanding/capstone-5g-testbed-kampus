@@ -1,0 +1,32 @@
+# /etc/open5gs/smf.yaml — VM-1
+# Merge dengan default bawaan bila perlu. Ubah hanya #<--PROYEK
+logger:
+  file: /var/log/open5gs/smf.log
+  level: info
+
+smf:
+  sbi:
+    server:
+      - address: 127.0.0.1
+        port: 7778        # <--PROYEK
+    client:
+      nrf:
+        - address: 127.0.0.1
+          port: 7777
+
+  pfcp:                   # N4: kontrol SMF <-> UPF
+    server:
+      - address: 192.168.140.10   # <--PROYEK IP PFCP VM-1 (butuh alias IP/subnet N4!)
+        port: 8805
+    client:
+      upf:
+        - address: 192.168.140.20  # <--PROYEK IP PFCP VM-2
+          port: 8805
+
+  session:                # pool IP UE
+    - subnet: 10.45.0.0/16       # <--PROYEK (network address; format template resmi Open5GS terkini — KONSISTEN dg upf.yaml)
+      gateway: 10.45.0.1         # <--PROYEK
+      dnn: internet              # <--PROYEK
+      dns: 8.8.8.8               # opsional
+
+parameter: {}

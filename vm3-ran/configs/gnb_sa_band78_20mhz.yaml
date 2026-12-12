@@ -1,0 +1,62 @@
+# gNB SA Band n78 20 MHz — srsRAN Project
+# FORMAT MENGIKUTI CONTOH RESMI: configs/gnb_rf_b200_tdd_n78_20mhz.yml (repo srsRAN_Project)
+# Riset-verified (Agustus 2026):
+#   * Key sampling rate = "srate" (SATUAN MHz, tulis 23.04 BUKAN 23.04e6) -> dokumen dosen SALAH key & satuan
+#   * dl_arfcn 646250 = 3693.75 MHz (SALAH utk target 3540). Untuk 3540 MHz = ARFCN 636000
+#     Rumus (range 3-24,25 GHz): F(MHz) = 3000 + 0.015 x (ARFCN - 600000)
+#   * Binary terbaru bernama "gnb": sudo ./gnb -c <file>.yml  (lama: srsran_gnb)
+#   * SSB default tiap 10 ms makan resource DL; set ssb_period: 20 utk throughput lebih tinggi
+#   * B210 2x2 perlu nof_antennas_dl/ul: 2 ; qam256 via pdsch/pusch mcs_table (lihat blok bawah)
+log:
+  filename: /tmp/gnb.log
+  file_max_size: 5000000
+  all_level: info
+
+gnb_id: 0x19
+gnb_du_name: Udayana-gNB-DU
+gnb_cu_cp_name: Udayana-gNB-CU-CP
+gnb_cu_up_name: Udayana-gNB-CU-UP
+
+amf:                      # N2 -> VM-1
+  addr: 192.168.133.2      # <--PROYEK IP AMF/VM-1 (cek `ip -br a`!)
+  port: 38412             # NGAP/SCTP
+  bind_addr: 192.168.135.2 # <--PROYEK IP VM-3
+
+ru_sdr:                   # RF frontend USRP
+  device_driver: uhd
+  device_args: type=b200,num_recv_frames=64,num_send_frames=64   # tambah serial=... jika >1 USRP
+  srate: 23.04            # MHz! cukup utk BW 20MHz SCS30 (jangan 23.04e6)
+  otw_format: sc12        # hemat USB; coba dihapus jika ada masalah stabilitas
+  tx_gain: 80             # mulai 70-80 lalu tune (B2xx gain range 0-89 dB? cek uhd_usrp_probe)
+  rx_gain: 40
+
+cell_cfg:
+  dl_arfcn: 636000        # <--KOREKSI: 636000 = tepat 3540 MHz band n78
+  band: 78
+  channel_bandwidth_MHz: 20
+  common_scs: 30          # kHz
+  plmn: "51011"           # mcc=510 mnc=11 — HARUS sama dgn amf.yaml Open5GS & subscriber
+  tac: 7                  # sama dgn tai.tac di amf.yaml
+  pci: 500
+  ssb_period: 20          # ms — 20ms menambah throughput DL vs default 10ms
+  # tdd_ul_dl_cfg:        # pola TDD bisa dituning utk V2 (contoh DL-heavy period 10):
+  #   dl_ul_tx_period: 10
+  #   nof_dl_slots: 7
+  #   nof_dl_symbols: 6
+  #   nof_ul_slots: 2
+  #   nof_ul_symbols: 4
+
+# ---- AKTIFKAN JIKA HARDWARE = USRP B210 (2x2 MIMO) — WAJIB untuk incar ~100 Mbps @20MHz:
+# nof_antennas_dl: 2
+# nof_antennas_ul: 2
+
+# ---- AKTIFKAN utk throughput maksimal (butuh dukungan UE qam256):
+# pdsch:
+#   mcs_table: qam256
+# pusch:
+#   mcs_table: qam256
+
+# ---- Tuning performa lanjutan (jika CPU kuat, lihat discussion srsRAN #1338):
+# expert_execution:
+#   affinities:
+#     isolated_cpus: [4,5,6,7]

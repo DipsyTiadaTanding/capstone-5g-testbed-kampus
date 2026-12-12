@@ -1,0 +1,15 @@
+# /etc/open5gs/udm.yaml — VM-1
+logger:
+  file: /var/log/open5gs/udm.log
+  level: info
+
+udm:
+  sbi:
+    server:
+      - address: 127.0.0.1
+        port: 7780        # <--PROYEK
+    client:
+      nrf:
+        - address: 127.0.0.1
+          port: 7777
+      scp: []             # tanpa SCP
