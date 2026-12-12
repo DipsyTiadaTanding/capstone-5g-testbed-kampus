@@ -93,5 +93,8 @@ Cek konsistensi konfigurasi: `python3 tools/check_configs.py .`
 | `docs/PROPOSAL.md` | Usulan Bab I-III (versi terbaru) |
 | `simulasi/` | Simulasi alur 5G, buka di browser |
 | `remote/` | Panduan dan skrip akses SSH jarak jauh |
+| `tailscale/` | Subnet router Tailscale di VM |
+| `local_lab/` | Uji coba di laptop (Docker atau VirtualBox) |
+| `tools/cek_login_vm.ps1` | Cek kesiapan 3 VM (read-only) |
 
 Alamat IP di repositori ini adalah contoh; sesuaikan dengan jaringan sendiri.

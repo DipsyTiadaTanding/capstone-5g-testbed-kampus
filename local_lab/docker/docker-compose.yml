@@ -1,0 +1,101 @@
+# JALUR 2 — DOCKER COMPOSE (hanya untuk laptop Linux native!)
+# PERINGATAN JUJUR: Docker Desktop (Windows/macOS) TIDAK mendukung SCTP & TUN dengan baik →
+# nr-gnb/UE akan gagal. Jalur ini untuk Linux native saja. Kalau tidak yakin, pakai Jalur 1 (VirtualBox).
+# Gambar komunitas: gradiant/open5gs & gradiant/ueransim (Docker Hub). Entry point tiap versi bisa beda —
+# verifikasi dulu: `docker run --rm gradiant/open5gs --help`.
+
+version: "3.8"
+
+networks:
+  net5g:
+    driver: bridge
+
+services:
+  mongodb:
+    image: mongo:6
+    container_name: lab-mongodb
+    networks: [net5g]
+    volumes: [mongo-data:/data/db]
+    restart: unless-stopped
+
+  nrf:
+    image: gradiant/open5gs:latest
+    container_name: lab-nrf
+    command: ["nrf"]
+    depends_on: [mongodb]
+    environment: [ DB_URI=mongodb://mongodb/open5gs ]
+    networks: {net5g: {aliases: [nrf]}}
+    restart: unless-stopped
+
+  amf:
+    image: gradiant/open5gs:latest
+    container_name: lab-amf
+    command: ["amf"]
+    depends_on: [nrf]
+    ports: ["38412:38412/sctp"]        # NGAP
+    networks: {net5g: {aliases: [amf]}}
+    volumes: [./configs/amf.yaml:/open5gs/install/etc/open5gs/amf.yaml:ro]
+    restart: unless-stopped
+
+  smf:
+    image: gradiant/open5gs:latest
+    container_name: lab-smf
+    command: ["smf"]
+    depends_on: [nrf]
+    networks: {net5g: {aliases: [smf]}}
+    volumes: [./configs/smf.yaml:/open5gs/install/etc/open5gs/smf.yaml:ro]
+    restart: unless-stopped
+
+  upf:
+    image: gradiant/open5gs:latest
+    container_name: lab-upf
+    command: ["upf"]
+    depends_on: [smf]
+    cap_add: [NET_ADMIN, NET_RAW]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    sysctls:
+      - net.ipv4.ip_forward=1
+    networks: {net5g: {aliases: [upf]}}
+    volumes: [./configs/upf.yaml:/open5gs/install/etc/open5gs/upf.yaml:ro]
+    restart: unless-stopped
+
+  webui:
+    image: gradiant/open5gs-webui:latest
+    container_name: lab-webui
+    depends_on: [mongodb]
+    ports: ["9999:9999"]
+    environment: [ DB_URI=mongodb://mongodb/open5gs ]
+    networks: [net5g]
+
+  gnb:
+    image: gradiant/ueransim:latest
+    container_name: lab-gnb
+    depends_on: [amf, upf]
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    networks: [net5g]
+    volumes: [./configs/ueransim-gnb.yaml:/UERANSIM/config/open5gs-gnb.yaml:ro]
+    # entrypoint bervariasi antar versi gambar; sesuaikan jika error
+
+  ue:
+    image: gradiant/ueransim:latest
+    container_name: lab-ue
+    depends_on: [gnb]
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    privileged: true                   # uesimtun0 butuh ini
+    networks: [net5g]
+    volumes: [./configs/ueransim-ue.yaml:/UERANSIM/config/open5gs-ue.yaml:ro]
+
+volumes:
+  mongo-data:
+
+# CARA PAKAI (Linux):
+#   1) docker compose up -d mongodb nrf amf smf upf webui
+#   2) provisioning subscriber:
+#      docker run --rm --network lab_net5g -it gradiant/open5gs sh
+#        > open5gs-dbctl add 510110000000011 <K> <OPC>   (DB_URI=mongodb://mongodb/open5gs)
+#   3) docker compose logs -f amf smf   (pastikan NF registered)
+#   4) docker compose up gnb ue ; docker exec -it lab-ue bash
+#        ping -I uesimtun0 8.8.8.8
+# CATATAN KONSISTENSI CONFIG: samakan PLMN/TAC/subnet seperti lab_kit; jalankan tools/check_configs.py.
